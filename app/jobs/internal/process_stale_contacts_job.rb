@@ -12,9 +12,15 @@ class Internal::ProcessStaleContactsJob < ApplicationJob
   # Max accounts to process in one batch
   MAX_ACCOUNTS_PER_BATCH = 20
 
+  # Fork change: upstream runs this only on Chatwoot Cloud. Self-hosted installs run it too unless
+  # ENABLE_STALE_CONTACT_CLEANUP is set to false (no deploy needed to switch it off).
+  def self.enabled?
+    ChatwootApp.chatwoot_cloud? || ActiveModel::Type::Boolean.new.cast(ENV.fetch('ENABLE_STALE_CONTACT_CLEANUP', 'true'))
+  end
+
   # Process only a subset of accounts per day to avoid flooding the queue
   def perform
-    return unless ChatwootApp.chatwoot_cloud?
+    return unless self.class.enabled?
 
     # Use the day of the month to determine which accounts to process
     day_of_month = Date.current.day

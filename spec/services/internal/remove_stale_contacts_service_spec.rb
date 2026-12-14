@@ -37,5 +37,36 @@ RSpec.describe Internal::RemoveStaleContactsService do
       service = described_class.new(account: account)
       expect { service.perform }.to change(Contact, :count).by(-1)
     end
+
+    it 'removes the inbox links of deleted contacts' do
+      stale = create(:contact, account: account, created_at: 31.days.ago)
+      create(:contact_inbox, contact: stale)
+
+      expect { described_class.new(account: account).perform }.to change(ContactInbox, :count).by(-1)
+      expect(Contact.exists?(stale.id)).to be(false)
+    end
+
+    it 'keeps a contact that starts a conversation after its batch was selected' do
+      inbox = create(:inbox, account: account)
+      racer = create(:contact, account: account, created_at: 31.days.ago)
+      racer_inbox = create(:contact_inbox, contact: racer, inbox: inbox)
+      other = create(:contact, account: account, created_at: 31.days.ago)
+
+      selected = account.contacts.stale_without_conversations(30.days.ago)
+      allow(account.contacts).to receive(:stale_without_conversations).and_return(selected)
+      allow(selected).to receive(:find_in_batches) do |**_options, &block|
+        batch = [racer, other]
+        # Simulates a visitor starting a chat between selection and deletion
+        create(:conversation, account: account, contact: racer, inbox: inbox, contact_inbox: racer_inbox)
+        block.call(batch)
+      end
+
+      described_class.new(account: account).perform
+
+      expect(Contact.exists?(racer.id)).to be(true)
+      expect(ContactInbox.exists?(racer_inbox.id)).to be(true)
+      expect(Contact.exists?(other.id)).to be(false)
+      expect(Conversation.where.missing(:contact)).to be_empty
+    end
   end
 end

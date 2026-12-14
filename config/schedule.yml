@@ -58,13 +58,14 @@ remove_stale_redis_keys_job.rb:
   class: 'Internal::RemoveStaleRedisKeysJob'
   queue: scheduled_jobs
 
-# DISABLED: investigating if this job is the source of orphan conversations
-# #executed daily at 0430 UTC
-# # which will be IST 10:00 AM
-# process_stale_contacts_job:
-#   cron: '30 04 * * *'
-#   class: 'Internal::ProcessStaleContactsJob'
-#   queue: housekeeping
+# Fork change: re-enabled (upstream disabled it while investigating orphan conversations, #13462).
+# RemoveStaleContactsService now re-checks for conversations at delete time.
+# Executed daily at 0500 UTC, the lowest-traffic hour for the Nesoi sites.
+# Each account is processed about once every 5 days. Set ENABLE_STALE_CONTACT_CLEANUP=false to switch off.
+process_stale_contacts_job:
+  cron: '0 5 * * *'
+  class: 'Internal::ProcessStaleContactsJob'
+  queue: housekeeping
 
 # executed daily at 0100 UTC
 # to delete accounts marked for deletion

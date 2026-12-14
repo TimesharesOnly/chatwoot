@@ -51,14 +51,31 @@ RSpec.describe Internal::ProcessStaleContactsJob do
     end
   end
 
-  context 'when not in cloud environment' do
-    it 'does not process any accounts' do
+  context 'when self-hosted' do
+    before do
       allow(ChatwootApp).to receive(:chatwoot_cloud?).and_return(false)
+    end
 
+    it 'processes accounts by default' do
+      account = create(:account)
+      account_relation = double
+      allow(Account).to receive(:where).and_return(account_relation)
+      allow(account_relation).to receive(:find_each).and_yield(account)
+      allow(Internal::RemoveStaleContactsJob).to receive(:set).and_return(Internal::RemoveStaleContactsJob)
+      expect(Internal::RemoveStaleContactsJob).to receive(:perform_later).with(account)
+
+      with_modified_env ENABLE_STALE_CONTACT_CLEANUP: nil do
+        described_class.perform_now
+      end
+    end
+
+    it 'does not process any accounts when ENABLE_STALE_CONTACT_CLEANUP is false' do
       expect(Account).not_to receive(:where)
       expect(Internal::RemoveStaleContactsJob).not_to receive(:perform_later)
 
-      described_class.perform_now
+      with_modified_env ENABLE_STALE_CONTACT_CLEANUP: 'false' do
+        described_class.perform_now
+      end
     end
   end
 end
