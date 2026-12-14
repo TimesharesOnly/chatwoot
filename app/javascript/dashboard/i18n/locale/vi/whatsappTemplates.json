@@ -27,6 +27,7 @@
     },
     "PARSER": {
       "VARIABLES_LABEL": "Biến",
+      "HEADER_VARIABLES_LABEL": "Header variables",
       "LANGUAGE": "Ngôn ngữ",
       "CATEGORY": "Loại",
       "VARIABLE_PLACEHOLDER": "Nhập giá trị {variable}",
@@ -40,6 +41,7 @@
       "BUTTON_LABEL": "Button {index}",
       "COUPON_CODE": "Enter coupon code (max 15 chars)",
       "MEDIA_URL_LABEL": "Enter {type} URL",
+      "DOCUMENT_NAME_PLACEHOLDER": "Enter document filename (e.g., Invoice_2025.pdf)",
       "BUTTON_PARAMETER": "Enter button parameter"
     }
   }

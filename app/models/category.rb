@@ -65,12 +65,38 @@ class Category < ApplicationRecord
 
   scope :search_by_locale, ->(locale) { where(locale: locale) if locale.present? }
 
+  def webhook_data
+    {
+      id: id,
+      locale: locale,
+      name: name,
+      slug: slug
+    }
+  end
+
   def self.search(params)
     search_by_locale(params[:locale]).page(current_page(params)).order(position: :asc)
   end
 
   def self.current_page(params)
     params[:page] || 1
+  end
+
+  def translation_family
+    root_id = associated_category_id || id
+    categories = portal.categories
+
+    categories.where(id: root_id).or(categories.where(associated_category_id: root_id))
+  end
+
+  def self.update_positions(portal:, positions_hash:)
+    return if positions_hash.blank?
+
+    transaction do
+      positions_hash.each do |category_id, new_position|
+        portal.categories.find(category_id).update!(position: new_position)
+      end
+    end
   end
 
   private
@@ -82,7 +108,7 @@ class Category < ApplicationRecord
   def allowed_locales
     return if portal.blank?
 
-    allowed_locales = portal.config['allowed_locales']
+    allowed_locales = portal.allowed_locale_codes
 
     return true if allowed_locales.include?(locale)
 
